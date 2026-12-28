@@ -10,17 +10,19 @@ const asks = i => i.asks === undefined ? /знайд|напиш|скільки|\
 const fullNote = x => [(x.tags || []).join(' · '), (x.note || '').trim()].filter(Boolean).join('\n');
 // the last screen: a closing question, a name, or both
 const tail = t => t.final || t.askName ? 1 : 0;
+// a new number lets everyone take the tests again from the start; the answers already sent stay
+const ROUND = 1, own = (what, id) => what + ROUND + '-' + id;
 let P = null;
 const fresh = () => ({ uid: 'u' + letters(16), step: -1, who: '', final: '', items: {}, from: 0 });
 async function openPerson(id) {
   const trial = params.has('try'); $('#app').innerHTML = `<div class="solo"><div class="sheet"><p class="t2">Відкриваємо тест…</p></div></div>`;
   const r = trial && !fromLink ? await api({ act: 'results', id }) : await ask({ act: 'get', id });
   if (r.error) return $('#app').innerHTML = `<div class="solo"><div class="sheet"><h1 class="h1">${r.error === 'closed' ? 'Тест уже закрито' : r.error === 'none' ? 'Такого тесту немає' : 'Не вдалося відкрити тест'}</h1><p class="lead t2">${r.error === 'closed' ? 'Дякуємо, що завітали. Відповіді більше не збираємо.' : r.error === 'none' ? 'Перевірте посилання або попросіть надіслати його ще раз.' : 'Перевірте інтернет і спробуйте ще раз.'}</p>${r.error === 'net' || r.error === 'server' ? `<div>${btn('primary big', 'Спробувати ще раз', 'p-reload')}</div>` : ''}</div></div>`;
-  P = { t: r.test, trial, a: trial ? fresh() : keep.get('draft-' + id, null) || fresh(), state: '' };
-  if (!trial && keep.get('sent-' + id, false)) P.state = 'sent';
+  P = { t: r.test, trial, a: trial ? fresh() : keep.get(own('draft', id), null) || fresh(), state: '' };
+  if (!trial && keep.get(own('sent', id), false)) P.state = 'sent';
   document.title = P.t.title || P.t.name; drawPerson();
 }
-const saveDraft = () => { if (!P.trial) keep.set('draft-' + P.t.id, P.a); };
+const saveDraft = () => { if (!P.trial) keep.set(own('draft', P.t.id), P.a); };
 const tiles = (l, on, act, name) => `<div class="tiles n${l.length}" role="radiogroup" aria-label="${name}">${l.map(([v, n, ic]) => `<button class="tile" role="radio" aria-checked="${v === on}" data-act="${act}" data-id="${v}">${icon(ic, v === on)}<span>${n}</span></button>`).join('')}</div>`;
 const stepItem = () => P.t.items[P.a.step], cell = () => { const i = stepItem(); return P.a.items[i.id] = P.a.items[i.id] || { text: '', note: '', done: '', ease: 0, sec: 0, pick: [] }; };
 const radios = (l, on, act, cls = 'opts') => `<div class="${cls}" role="radiogroup">${l.map(([v, n]) => `<button class="opt" role="radio" aria-checked="${v === on}" data-act="${act}" data-id="${esc(v)}"><i></i>${esc(n)}</button>`).join('')}</div>`;
@@ -71,7 +73,7 @@ async function sendPerson() {
   P.state = 'wait'; saveDraft(); drawPerson();
   const { step, from, part, seen, ...a } = P.a; a.items = Object.fromEntries(Object.entries(a.items).map(([k, x]) => [k, { ...x, note: fullNote(x) }]));
   const r = await ask({ act: 'send', id: P.t.id, answer: { ...a, device: device() } });
-  if (r.ok) { P.state = 'sent'; keep.set('sent-' + P.t.id, true); keep.drop('draft-' + P.t.id); scrollTo(0, 0); } else P.state = 'fail';
+  if (r.ok) { P.state = 'sent'; keep.set(own('sent', P.t.id), true); keep.drop(own('draft', P.t.id)); scrollTo(0, 0); } else P.state = 'fail';
   drawPerson();
 }
 const inWords = () => [P.t.name + ': ' + P.t.title].concat(P.a.who ? ['Ім’я: ' + P.a.who] : [], P.t.items.map((i, n) => { const x = P.a.items[i.id] || { pick: [] }; return `${n + 1}. ${i.title}\n` + (i.kind === 'choice' ? x.pick.join(', ') : i.kind === 'scale' ? x.ease : i.kind === 'text' ? x.text : [`Вийшло: ${(DONE.find(d => d[0] === x.done) || [])[1] || ''}`, `Легкість: ${x.ease}`, `Час: ${Math.round(x.sec)} с`, x.text, fullNote(x) && 'Відгук: ' + fullNote(x).replace('\n', '. ')].filter(Boolean).join('\n')); }), P.a.final ? ['Наостанок: ' + P.a.final] : []).join('\n\n');
