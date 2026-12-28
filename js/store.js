@@ -45,4 +45,8 @@ const api = q => conn ? post(conn.url, { ...q, key: conn.key }) : Promise.resolv
 const ask = q => address() ? post(address(), q) : Promise.resolve(core(localDb, q, false));
 const ERR = { net: 'Немає зв’язку з таблицею. Перевір інтернет і адресу скрипту', key: 'Ключ не збігається з ключем у скрипті', none: 'Такого тесту немає', server: 'Скрипт у таблиці видав помилку', closed: 'Тест закрито', big: 'Забагато тексту', full: 'Забагато відповідей' };
 const errText = r => ERR[r.error] || 'Не вдалося. Спробуй ще раз';
-const linkTo = t => { const u = new URL(location.pathname, location.href), s = conn && conn.url !== SCRIPT_URL ? conn.url.match(GOOGLE) : null; u.searchParams.set('t', t.id); if (s) u.searchParams.set('s', s[1]); return u.href; };
+// a project with the tasks built in opens itself and takes the number of the test and of the table with it
+const linkTo = (t, trial) => {
+  const inside = t.inside && web(t.link), u = new URL(inside || location.pathname, location.href), s = conn && (inside || conn.url !== SCRIPT_URL) ? conn.url.match(GOOGLE) : null;
+  if (inside) u.hash = ''; u.searchParams.set('t', t.id); if (s) u.searchParams.set('s', s[1]); if (trial) u.searchParams.set('try', '1'); return u.href;
+};
