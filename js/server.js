@@ -37,10 +37,10 @@ function doGet() { return ContentService.createTextOutput('Досліди: ск�
 // rows for the sheet and for the CSV file
 function sheetRows(t, l) {
   const done = { yes: 'Так', part: 'Частково', no: 'Ні' }, head = ['Коли', 'Хто', 'Пристрій'];
-  t.items.forEach((i, n) => { const k = (n + 1) + '. ' + i.title; if (i.kind === 'task') head.push(k, 'Вийшло', 'Легкість', 'Секунд', 'Де було незрозуміло'); else head.push(k); });
+  t.items.forEach((i, n) => { const k = (n + 1) + '. ' + i.title; if (i.kind === 'task') head.push(k, 'Вийшло', 'Легкість', 'Секунд', 'Відгук'); else head.push(k); });
   head.push('Наостанок');
   return [head].concat(l.map(a => {
-    const r = [a.at.slice(0, 16).replace('T', ' '), a.who, a.device];
+    const r = [new Date(a.at).toLocaleString('sv-SE').slice(0, 16), a.who, a.device];
     t.items.forEach(i => { const x = a.items[i.id] || { pick: [] }; if (i.kind === 'task') r.push(x.text || '', done[x.done] || '', x.ease || '', x.sec || '', x.note || ''); else r.push(i.kind === 'choice' ? x.pick.join(', ') : i.kind === 'scale' ? x.ease || '' : x.text || ''); });
     return r.concat([a.final]);
   }));
