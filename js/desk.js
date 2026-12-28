@@ -74,12 +74,12 @@ function drawEdit() {
   const { t, n } = D; document.title = (t.title || 'Новий тест') + ' · Досліди';
   page(`<div class="col g16">${back(D.isNew ? '#/new' : '#/test/' + esc(t.id), D.isNew ? 'Назад' : 'До результатів')}<h1 class="h0">${D.isNew ? 'Новий тест' : 'Редагування'}</h1></div>
     ${n ? `<div class="note"><span class="t2">${icon('warning-circle')}</span><p class="f">У тесті вже ${many(n, 'відповідь', 'відповіді', 'відповідей')}. Якщо міняти питання посеред тесту, відповіді буде важко порівняти. Краще зробити копію.</p>${btn('secondary', 'Зробити копію', 'twin')}</div>` : ''}
-    <section class="card col g24">${field('name', 'Проєкт', t.name, { ph: 'Наприклад, Wink', max: 60 })}${field('title', 'Назва тесту', t.title, { max: 120 })}${field('link', 'Посилання на проєкт або прототип', t.link, { opt: 1, ph: 'https://', max: 500, type: 'inputmode="url"' })}${field('intro', 'Вступ для людей', t.intro, { area: 2, max: 1000 })}</section>
+    <section class="card col g24">${field('name', 'Проєкт', t.name, { ph: 'Наприклад, Wink', max: 60 })}${field('title', 'Назва тесту', t.title, { max: 120 })}${field('link', 'Посилання на проєкт або прототип', t.link, { opt: 1, ph: 'https://', max: 500, type: 'inputmode="url"' })}${field('hint', 'Що натиснути, щойно проєкт відкриється', t.hint || '', { opt: 1, ph: 'Наприклад: натисніть «Подивитися демо»', max: 160 })}${field('intro', 'Вступ для людей', t.intro, { area: 2, max: 1000 })}</section>
     <div class="col g16">${t.items.map((i, k) => `<section class="card col g16" data-item="${k}"><div class="row between g8"><p class="row g8 t2">${icon(KIND[i.kind][1])}${k + 1}. ${KIND[i.kind][0]}</p><span class="row"><button class="icon" data-act="up" data-id="${k}" aria-label="Вище" title="Вище" ${k ? '' : 'disabled'}>${icon('caret-up')}</button><button class="icon" data-act="down" data-id="${k}" aria-label="Нижче" title="Нижче" ${k < t.items.length - 1 ? '' : 'disabled'}>${icon('caret-down')}</button><button class="icon" data-act="cut" data-id="${k}" aria-label="Прибрати" title="Прибрати">${icon('trash')}</button></span></div>
       ${field('title', i.kind === 'task' ? 'Що зробити' : 'Питання', i.title, { area: 1, max: 300, ph: i.kind === 'task' ? 'Наприклад: знайдіть, скільки коштує доставка' : '' })}
       ${i.kind === 'task' ? check('asks:' + k, asks(i), 'Людина має написати, що знайшла') + field('right', 'Правильна відповідь, її бачиш лише ти', i.right || '', { opt: 1, max: 200 }) : i.kind === 'choice' ? field('options', 'Варіанти, кожен з нового рядка', (i.options || []).join('\n'), { area: 2, max: 1000 }) + check('multi:' + k, i.multi, 'Можна вибрати кілька') : i.kind === 'scale' ? `<div class="trio" style="grid-template-columns:1fr 1fr">${field('low', 'Що означає 1', i.low || '', { ph: 'Зовсім ні', max: 40 })}${field('high', 'Що означає 5', i.high || '', { ph: 'Дуже', max: 40 })}</div>` : ''}</section>`).join('')}
       ${t.items.length < 20 ? `<div class="kinds">${Object.entries(KIND).map(([k, [w]]) => btn('secondary', w, 'add', k, 'plus-circle')).join('')}</div>` : ''}</div>
-    <section class="card col g24">${field('final', 'Питання наостанок', t.final, { opt: 1, max: 200 })}${check('askName', t.askName, 'Запитати ім’я на початку')}</section>
+    <section class="card col g24">${field('final', 'Питання наостанок', t.final, { opt: 1, max: 200 })}${check('askName', t.askName, 'Запитати ім’я наприкінці')}</section>
     <div class="row between g8 wrap"><span>${D.isNew ? '' : btn('ghost', 'Видалити тест', 'drop', '', 'trash')}</span>${btn('primary big', D.isNew ? 'Створити тест' : 'Зберегти', 'save')}</div>`, 1);
 }
 function typeEdit(el) {
@@ -88,7 +88,7 @@ function typeEdit(el) {
 }
 const dirty = () => D && JSON.stringify(D.t) !== D.was;
 async function save() {
-  const t = D.t, bad = []; for (const k of ['name', 'title', 'link', 'intro', 'final']) t[k] = (t[k] || '').trim();
+  const t = D.t, bad = []; for (const k of ['name', 'title', 'link', 'hint', 'intro', 'final']) t[k] = (t[k] || '').trim();
   const miss = (sel, why) => { const el = $(sel); if (el) el.classList.add('bad'); bad.push([el, why]); };
   if (!t.name) miss('[data-ed=name]', 'Впиши назву проєкту'); if (!t.title) miss('main > .card [data-ed=title]', 'Впиши назву тесту'); if (t.link && !web(t.link)) miss('[data-ed=link]', 'Посилання не схоже на адресу сайту');
   t.items.forEach((i, k) => { i.title = i.title.trim(); if (!i.title) miss(`[data-item="${k}"] [data-ed=title]`, 'Заповни питання або прибери зайве'); if (i.kind === 'choice' && i.options.length < 2) miss(`[data-item="${k}"] [data-ed=options]`, 'Для вибору потрібно хоча б два варіанти'); });

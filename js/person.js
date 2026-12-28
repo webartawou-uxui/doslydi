@@ -8,6 +8,8 @@ const mood = x => x.ease > 3 && x.done === 'yes' ? 'good' : 'bad';
 const asks = i => i.asks === undefined ? /знайд|напиш|скільки|\?\s*$/i.test(i.title) : i.asks;
 // picked reasons travel as the first line of the note, so the sheet needs no new column
 const fullNote = x => [(x.tags || []).join(' · '), (x.note || '').trim()].filter(Boolean).join('\n');
+// the last screen: a closing question, a name, or both
+const tail = t => t.final || t.askName ? 1 : 0;
 let P = null;
 const fresh = () => ({ uid: 'u' + letters(16), step: -1, who: '', final: '', items: {}, from: 0 });
 async function openPerson(id) {
@@ -28,18 +30,26 @@ function drawPerson() {
   const wrap = (body, way = '') => $('#app').innerHTML = `<div class="solo"><header class="bar"><span class="logo">${esc(t.name)}</span>${way}${trial ? '<span class="badge t2">' + icon('eye') + 'Перегляд</span>' : ''}</header><main class="sheet">${body}</main></div>`;
   if (state === 'sent') return wrap(`<span class="ok">${icon('check-circle', 1)}</span><div class="col g12"><h1 class="h0">${trial ? 'Так виглядає кінець тесту' : 'Дякуємо, відповіді надіслано'}</h1><p class="lead t2">${trial ? 'Це був перегляд, тому відповіді не збережено.' : 'Вони допоможуть зробити продукт зручнішим. Сторінку можна закрити.'}</p></div>`);
   if (a.step < 0) return wrap(`<div class="col g12"><h1 class="h0">${esc(t.title)}</h1><p class="lead t2 text">${esc(t.intro)}</p></div>
-    <ul class="facts"><li>${icon('list-checks')}<span>${many(n, 'крок', 'кроки', 'кроків')}, приблизно ${many(Math.max(2, tasks * 2 + Math.ceil((n - tasks) / 2)), 'хвилина', 'хвилини', 'хвилин')}</span></li>${web(t.link) && tasks ? `<li>${icon('arrow-square-out')}<span>Проєкт відкриється в новій вкладці. Після завдання поверніться сюди</span></li>` : ''}<li>${icon('lock-simple')}<span>Зберігаємо відповіді, час на завданнях і тип пристрою${t.askName ? '. Ім’я можна не вказувати' : '. Імені не питаємо'}</span></li></ul>
-    ${t.askName ? `<label class="field"><span>Як вас звати? <i>Необов’язково</i></span><input class="input" data-in="who" maxlength="60" value="${esc(a.who)}"></label>` : ''}
-    <div>${btn('primary big', 'Почати', 'p-start')}</div>`);
-  const way = `<div class="way" role="img" aria-label="Крок ${Math.min(a.step + 1, n + 1)}">${Array.from({ length: n + (t.final ? 1 : 0) }, (_, i) => `<i class="${i <= a.step ? 'on' : ''}"></i>`).join('')}</div>`;
-  const last = a.step >= n - (t.final ? 0 : 1), foot = `${state === 'fail' ? `<div class="note"><span class="err">${icon('warning-circle', 1)}</span><p class="f">Не вдалося надіслати. Відповіді збережено тут, спробуйте ще раз або скопіюйте їх і надішліть повідомленням.</p>${btn('secondary', 'Скопіювати відповіді', 'p-copy', '', 'copy')}</div>` : ''}<div class="row between g8">${btn('ghost big', 'Назад', 'p-back')}<button class="btn primary big" data-act="p-next" ${state === 'wait' ? 'disabled' : ''}>${last ? state === 'wait' ? 'Надсилаємо…' : state === 'fail' ? 'Надіслати ще раз' : 'Надіслати' : 'Далі'}</button></div>`;
-  if (a.step >= n) return wrap(`<div class="col g8"><p class="t2">Наостанок</p><h1 class="h1">${esc(t.final)}</h1></div><label class="field"><span>Ваша думка <i>Необов’язково</i></span><textarea class="input" data-in="final" maxlength="1000" placeholder="Пишіть як є, одного речення досить">${esc(a.final)}</textarea></label>${foot}`, way);
+    <div class="col g12"><div>${btn('primary big', 'Почати', 'p-start')}</div><p class="t2 small">${tasks === n ? many(n, 'завдання', 'завдання', 'завдань') : many(n, 'крок', 'кроки', 'кроків')}, приблизно ${many(Math.max(2, tasks * 2 + Math.ceil((n - tasks) / 2)), 'хвилина', 'хвилини', 'хвилин')}. Зберігаємо відповіді, час на завданнях і тип пристрою</p></div>`);
+  const way = `<div class="way" role="img" aria-label="Крок ${Math.min(a.step + 1, n + 1)}">${Array.from({ length: n + tail(t) }, (_, i) => `<i class="${i <= a.step ? 'on' : ''}"></i>`).join('')}</div>`;
+  const last = a.step >= n - 1 + tail(t), foot = `${state === 'fail' ? `<div class="note"><span class="err">${icon('warning-circle', 1)}</span><p class="f">Не вдалося надіслати. Відповіді збережено тут, спробуйте ще раз або скопіюйте їх і надішліть повідомленням.</p>${btn('secondary', 'Скопіювати відповіді', 'p-copy', '', 'copy')}</div>` : ''}<div class="row between g8">${btn('ghost big', 'Назад', 'p-back')}<button class="btn primary big" data-act="p-next" ${state === 'wait' ? 'disabled' : ''}>${last ? state === 'wait' ? 'Надсилаємо…' : state === 'fail' ? 'Надіслати ще раз' : 'Надіслати' : 'Далі'}</button></div>`;
+  if (a.step >= n) return wrap(`<div class="col g8"><p class="t2">Наостанок</p><h1 class="h1">${esc(t.final || 'Як вас звати?')}</h1></div>${t.final ? `<label class="field"><span>Ваша думка <i>Необов’язково</i></span><textarea class="input" data-in="final" maxlength="1000" placeholder="Пишіть як є, одного речення досить">${esc(a.final)}</textarea></label>` : ''}${t.askName ? `<label class="field"><span>${t.final ? 'Як вас звати?' : 'Ім’я'} <i>Необов’язково</i></span><input class="input" data-in="who" maxlength="60" value="${esc(a.who)}"></label>` : ''}${foot}`, way);
   const i = stepItem(), x = cell(), url = web(t.link), head = `<div class="col g8"><p class="t2">${i.kind === 'task' ? 'Завдання' : 'Питання'} ${a.step + 1} з ${n}</p><h1 class="h1 text">${esc(i.title)}</h1></div>`;
-  if (i.kind === 'task' && !a.part) return wrap(`${head}
-    ${url ? `<div class="col g8"><div><a class="btn ${x.opened ? 'secondary' : 'primary'} big" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-act="p-open">${icon('arrow-square-out')}${x.opened ? 'Відкрити ще раз' : 'Відкрити проєкт'}</a></div>${x.opened ? '' : '<p class="t2">Виконайте завдання там і поверніться в цю вкладку</p>'}</div>` : ''}
+  if (i.kind === 'task' && !a.part) {
+    // the questions about a task appear only after the project was opened: until then there is one thing to do
+    const again = a.seen && !x.opened, ready = !url || x.opened, go = (look, word) => `<a class="btn ${look} big" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-act="p-open">${icon('arrow-square-out')}${word}</a>`;
+    const how = [t.hint, again ? 'Перейдіть у вкладку, де проєкт уже відкрито, і виконайте завдання' : 'Виконайте завдання, яке написано вгорі', 'Поверніться в цю вкладку й розкажіть, як пішло'].filter(Boolean);
+    if (again) how.splice(0, t.hint ? 1 : 0); else how.unshift('Натисніть «Відкрити проєкт». Він відкриється в новій вкладці');
+    if (!ready) return wrap(`${head}
+      <ol class="steps">${how.map((h, k) => `<li><b>${k + 1}</b><span class="text">${esc(h)}</span></li>`).join('')}</ol>
+      <div class="col g8">${again ? btn('primary big', 'Перейти до відповіді', 'p-told') + go('secondary', 'Відкрити проєкт ще раз') : go('primary', 'Відкрити проєкт')}</div>
+      <div>${btn('ghost big', 'Назад', 'p-back')}</div>`, way);
+    return wrap(`${head}
+    ${url ? `<div class="col g8"><div>${go('secondary', 'Відкрити проєкт ще раз')}</div>${t.hint && a.step === 0 ? `<p class="t2 text">${esc(t.hint)}</p>` : ''}</div>` : ''}
     ${asks(i) ? `<label class="field"><span>Що ви знайшли?</span><textarea class="input short" data-in="text" maxlength="1000" placeholder="Коротко, кількома словами">${esc(x.text)}</textarea></label>` : ''}
-    <div class="field"><span>Як пішло?</span>${tiles(DONE, x.done, 'p-done', 'Як пішло?')}</div>
+    <div class="field"><span>Чи вдалося виконати завдання?</span>${tiles(DONE, x.done, 'p-done', 'Чи вдалося виконати завдання?')}</div>
     <div class="row between">${btn('ghost big', 'Назад', 'p-back')}${x.done ? btn('primary big', 'Далі', 'p-rate') : ''}</div>`, way);
+  }
   if (i.kind === 'task') return wrap(`<div class="col g8"><p class="t2 text">${esc(i.title)}</p><h1 class="h1">Наскільки це було легко?</h1>${x.done === 'yes' ? '' : '<p class="t2">Якщо не вийшло, справа в сайті, а не у вас. Така відповідь для нас найцінніша</p>'}</div>
     ${tiles(EASE, x.ease, 'p-ease', 'Наскільки легко')}
     ${x.ease ? `<div class="field"><span>${mood(x) === 'good' ? 'Що найбільше допомогло?' : 'Що найбільше завадило?'}</span><div class="tags">${WHY[mood(x)].map(w => `<button class="tag" role="checkbox" aria-checked="${(x.tags || []).includes(w)}" data-act="p-tag" data-id="${w}">${w}</button>`).join('')}</div></div>
@@ -59,7 +69,7 @@ async function sendPerson() {
   if (P.state === 'wait') return;
   stamp(); if (P.trial) { P.state = 'sent'; return drawPerson(); }
   P.state = 'wait'; saveDraft(); drawPerson();
-  const { step, from, part, ...a } = P.a; a.items = Object.fromEntries(Object.entries(a.items).map(([k, x]) => [k, { ...x, note: fullNote(x) }]));
+  const { step, from, part, seen, ...a } = P.a; a.items = Object.fromEntries(Object.entries(a.items).map(([k, x]) => [k, { ...x, note: fullNote(x) }]));
   const r = await ask({ act: 'send', id: P.t.id, answer: { ...a, device: device() } });
   if (r.ok) { P.state = 'sent'; keep.set('sent-' + P.t.id, true); keep.drop('draft-' + P.t.id); scrollTo(0, 0); } else P.state = 'fail';
   drawPerson();
@@ -67,8 +77,9 @@ async function sendPerson() {
 const inWords = () => [P.t.name + ': ' + P.t.title].concat(P.a.who ? ['Ім’я: ' + P.a.who] : [], P.t.items.map((i, n) => { const x = P.a.items[i.id] || { pick: [] }; return `${n + 1}. ${i.title}\n` + (i.kind === 'choice' ? x.pick.join(', ') : i.kind === 'scale' ? x.ease : i.kind === 'text' ? x.text : [`Вийшло: ${(DONE.find(d => d[0] === x.done) || [])[1] || ''}`, `Легкість: ${x.ease}`, `Час: ${Math.round(x.sec)} с`, x.text, fullNote(x) && 'Відгук: ' + fullNote(x).replace('\n', '. ')].filter(Boolean).join('\n')); }), P.a.final ? ['Наостанок: ' + P.a.final] : []).join('\n\n');
 const DO_PERSON = {
   'p-reload': () => location.reload(), 'p-start': () => move(1), 'p-back'() { if (P.a.part) turn(0); else move(-1); }, 'p-rate'() { if (outcome()) turn(1); },
-  'p-open'() { const x = cell(); if (!x.opened) { x.opened = true; P.a.from = Date.now(); saveDraft(); } setTimeout(drawPerson); }, 'p-copy': () => copy(inWords(), 'Відповіді скопійовано'),
-  'p-next'() { if (stepItem() && !filled()) return toast('Дайте відповідь, щоб іти далі', 1); if (P.a.step >= P.t.items.length - (P.t.final ? 0 : 1)) sendPerson(); else move(1); },
+  'p-told'() { const x = cell(); x.opened = true; saveDraft(); drawPerson(); scrollTo(0, 0); },
+  'p-open'() { const x = cell(); P.a.seen = true; if (!x.opened) { x.opened = true; P.a.from = Date.now(); saveDraft(); } setTimeout(drawPerson); }, 'p-copy': () => copy(inWords(), 'Відповіді скопійовано'),
+  'p-next'() { if (stepItem() && !filled()) return toast('Дайте відповідь, щоб іти далі', 1); if (P.a.step >= P.t.items.length - 1 + tail(P.t)) sendPerson(); else move(1); },
   'p-done'(id) { pickP(x => { x.done = id; x.tags = []; }); if (outcome()) turn(1); },
   'p-ease': id => pickP(x => { const was = mood(x); x.ease = +id; if (was !== mood(x)) x.tags = []; }), 'p-tag': id => pickP(x => x.tags = (x.tags || []).includes(id) ? x.tags.filter(t => t !== id) : [...(x.tags || []), id]), 'p-pick': id => pickP(x => x.pick = [id]), 'p-many': id => pickP(x => x.pick = x.pick.includes(id) ? x.pick.filter(o => o !== id) : [...x.pick, id])
 };

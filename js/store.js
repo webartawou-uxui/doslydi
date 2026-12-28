@@ -15,7 +15,7 @@ async function copy(text, said) {
 
 // ------------------------------------------------------------ where tests and answers live: this browser, or the Google sheet once it is connected
 const SEED = {
-  id: 'wink-start', name: 'Wink', title: 'Тест зручності кабінету агенції', link: '', at: '2026-12-28', closed: false, askName: false, final: 'Що ще сподобалося або заважало?',
+  id: 'wink-start', name: 'Wink', title: 'Тест зручності кабінету агенції', link: 'https://webartawou-uxui.github.io/wink/#demo', at: '2026-12-28', closed: false, askName: false, final: 'Що ще сподобалося або заважало?',
   intro: 'Wink веде проєкти, задачі й виплати невеликої агенції. Уявіть, що ви її директор. Перевіряємо сайт, а не вас, тому неправильних дій немає.',
   items: [
     { id: 'a', kind: 'task', title: 'Знайдіть, кому з команди ви винні найбільше і скільки', asks: true, right: 'Дмитро, 14 500 ₴' },
